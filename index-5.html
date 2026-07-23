@@ -1,0 +1,56 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fancy Text Generator</title>
+<style>
+body{font-family:Arial;background:#1e1e1e;color:#fff;max-width:900px;margin:auto;padding:20px}
+textarea,input,select{width:100%;padding:10px;margin:6px 0;box-sizing:border-box}
+button{padding:10px 14px;margin:4px}#out{background:#333;padding:10px;min-height:80px;white-space:pre-wrap}
+.map{display:flex;justify-content:space-between;background:#2b2b2b;padding:6px;margin:4px 0}
+</style></head><body>
+<h2>Fancy Text Generator</h2>
+<textarea id=t placeholder="Type..."></textarea>
+<select id=style><option>normal</option><option>bubble</option></select>
+<div id=out></div>
+<button onclick="convert()">Convert</button><button onclick="copyOut()">Copy</button>
+<h3>Add Mapping</h3>
+<input id=k placeholder="Word"><input id=v placeholder="Replacement">
+<button onclick="add()">Add</button>
+<button onclick="exp()">Export</button>
+<button onclick="document.getElementById('imp').click()">Import</button>
+<input type=file id=imp accept=".json" style="display:none">
+<h3>Mappings</h3><div id=list></div>
+<script>
+const bubble="ⓐⓑⓒⓓⓔⓕⓖⓗⓘⓙⓚⓛⓜⓝⓞⓟⓠⓡⓢⓣⓤⓥⓦⓧⓨⓩ";
+let maps=JSON.parse(localStorage.getItem("maps")||"{}");
+function save(){localStorage.setItem("maps",JSON.stringify(maps));render();convert();}
+function render(){list.innerHTML="";
+Object.entries(maps).forEach(([a,b])=>{
+ let d=document.createElement("div");d.className="map";
+ d.innerHTML=`<span>${a} → ${b}</span><button>Delete</button>`;
+ d.querySelector("button").onclick=()=>{delete maps[a];save();}
+ list.appendChild(d);
+});}
+function add(){if(!k.value)return;maps[k.value]=v.value;k.value=v.value="";save();}
+function styl(x){if(style.value=="normal")return x;let o="";for(let c of x){let i="abcdefghijklmnopqrstuvwxyz".indexOf(c.toLowerCase());o+=i>=0?bubble[i]:c;}return o;}
+function convert(){let x=t.value;Object.keys(maps).sort((a,b)=>b.length-a.length).forEach(m=>x=x.split(m).join(maps[m]));out.textContent=styl(x);}
+t.oninput=convert;style.onchange=convert;
+function copyOut(){navigator.clipboard.writeText(out.textContent);}
+function exp(){
+ const blob=new Blob([JSON.stringify(maps,null,2)],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="mappings.json";a.click();
+}
+imp.onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ const r=new FileReader();
+ r.onload=()=>{
+  try{
+   const obj=JSON.parse(r.result);
+   if(confirm("OK = Merge\nCancel = Replace")){
+      maps={...maps,...obj};
+   }else maps=obj;
+   save();alert("Imported!");
+  }catch{alert("Invalid JSON file");}
+ };
+ r.readAsText(f);
+};
+render();convert();
+</script></body></html>
